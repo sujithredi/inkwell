@@ -4,9 +4,13 @@
 // counterpart in the blogging domain, but AuthService needs it to issue
 // and verify tokens. This is a minimal stub — see Lecture 15 for a
 // hardened version (rotation, revocation, secret management).
+import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
-const ACCESS_TOKEN_SECRET = process.env.ACCESS_TOKEN_SECRET || "dev-access-secret";
-const REFRESH_TOKEN_SECRET = process.env.REFRESH_TOKEN_SECRET || "dev-refresh-secret";
+
+const ACCESS_TOKEN_SECRET =
+  process.env.ACCESS_TOKEN_SECRET || crypto.randomBytes(32).toString("hex");
+const REFRESH_TOKEN_SECRET =
+  process.env.REFRESH_TOKEN_SECRET || crypto.randomBytes(32).toString("hex");
 const ACCESS_TOKEN_TTL = "15m";
 const REFRESH_TOKEN_TTL = "7d";
 export const TokenService = {

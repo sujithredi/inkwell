@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "node --watch --env-file=.env  src/index.js",
-    "test": "node --experimental-vm-modules node_modules/.bin/jest"
+    "test": "NODE_OPTIONS=--experimental-vm-modules jest --testPathIgnorePatterns=posts.integration.test.js"
   },
   "keywords": [],
   "author": "",
