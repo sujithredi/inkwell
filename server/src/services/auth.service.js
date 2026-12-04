@@ -5,6 +5,7 @@ import bcrypt from "bcryptjs";
 import { UserRepository } from "../repositories/user.repository.js";
 import { assertNonEmpty, ValidationError } from "../utils/validation.js";
 import { TokenService } from "./token.service.js";
+import { logger } from "../lib/logger.js";
 class EmailAlreadyRegisteredError extends Error {}
 class WeakPasswordError extends Error {}
 class InvalidCredentialsError extends Error {}
@@ -50,11 +51,10 @@ export const AuthService = {
   },
   async login({ email, password }) {
     const user = await UserRepository.findByEmail(email);
-    if (!user) {
-      throw new InvalidCredentialsError();
-    }
-    const matches = await bcrypt.compare(password, user.passwordHash);
-    if (!matches) {
+    if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+      // A09's fix: structured, leveled, machine-parseable log line —
+      // searchable by "event" or "email" without ever logging credentials.
+      logger.warn({ event: "auth.login.failed", email }, "Failed login attempt");
       throw new InvalidCredentialsError();
     }
     const tokens = TokenService.issueTokens(user);

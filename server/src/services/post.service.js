@@ -58,4 +58,10 @@ export const PostService = {
     const { posts, hasMore } = await searchStrategy.search(query, pagination);
     return { posts, page: pagination.page, pageSize: pagination.pageSize, hasMore };
   },
+  async getById(id) {
+    return PostRepository.findById(id);
+  },
+  async delete(id) {
+    return PostRepository.deleteById(id);
+  },
 };

@@ -143,6 +143,11 @@ function createInMemoryPrismaMock() {
         users.push(user);
         return user;
       },
+      async deleteMany() {
+        const count = users.length;
+        users.length = 0;
+        return { count };
+      },
     },
     tag: {
       async findMany() {
@@ -161,10 +166,20 @@ function createInMemoryPrismaMock() {
       async upsert({ where, create }) {
         return upsertTagByName(where?.name ?? create?.name);
       },
+      async deleteMany() {
+        const count = tags.length;
+        tags.length = 0;
+        return { count };
+      },
     },
     postTag: {
       async findMany() {
         return [...postTags];
+      },
+      async deleteMany() {
+        const count = postTags.length;
+        postTags.length = 0;
+        return { count };
       },
     },
     post: {
@@ -227,7 +242,29 @@ function createInMemoryPrismaMock() {
 
         return hydratePost(post, include);
       },
+      async delete({ where } = {}) {
+        const idx = posts.findIndex((p) => p.id === where?.id);
+        if (idx === -1) {
+          const err = new Error("Record to delete does not exist.");
+          err.code = "P2025";
+          throw err;
+        }
+        const [removed] = posts.splice(idx, 1);
+        for (let i = postTags.length - 1; i >= 0; i -= 1) {
+          if (postTags[i].postId === removed.id) {
+            postTags.splice(i, 1);
+          }
+        }
+        return removed;
+      },
+      async deleteMany() {
+        const count = posts.length;
+        posts.length = 0;
+        postTags.length = 0;
+        return { count };
+      },
     },
+    async $disconnect() {},
   };
 
   return new Proxy(models, {

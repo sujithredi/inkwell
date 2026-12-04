@@ -9,6 +9,7 @@ import healthRoutes from "./routes/health.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import postRoutes from "./routes/post.routes.js";
 import statsRoutes from "./routes/stats.routes.js";
+import { errorHandler } from "./middleware/error-handler.js";
 import "./events/listeners/log-published-posts.listener.js";
 import "./events/listeners/count-published-posts.listener.js";
 
@@ -31,12 +32,6 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use((err, req, res, next) => {
-  void next;
-  console.error(err);
-  res.status(err.status || 500).json({
-    error: { code: err.code || "INTERNAL_ERROR", message: err.message },
-  });
-});
+app.use(errorHandler);
 
 export { app };

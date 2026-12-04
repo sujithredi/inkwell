@@ -1,0 +1,14 @@
+# .github/workflows/ci.yml — dependency-audit job (previewed in Lecture 16, expanded in Lecture 20)
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm audit --audit-level=high

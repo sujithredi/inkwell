@@ -40,4 +40,23 @@ router.get("/posts", async (req, res, next) => {
   }
 });
 
+router.delete("/posts/:id", requireAuth, async (req, res, next) => {
+  try {
+    const post = await PostService.getById(req.params.id);
+    if (!post) {
+      return res.status(404).json({ error: { code: "NOT_FOUND" } });
+    }
+
+    // A01's fix: verify that the authenticated user owns this post before deleting it.
+    if (post.authorId !== req.user.id) {
+      return res.status(403).json({ error: { code: "FORBIDDEN" } });
+    }
+
+    await PostService.delete(req.params.id);
+    res.status(204).end();
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default router;
