@@ -5,6 +5,7 @@ import { PostCard } from "./PostCard";
 
 export function Feed() {
   const [posts, setPosts] = useState(null);
+  const [failed, setFailed] = useState(false);
   const [searchInput, setSearchInput] = useState("");
   const [activeSearch, setActiveSearch] = useState("");
   const [stats, setStats] = useState(null);
@@ -15,13 +16,21 @@ export function Feed() {
     if (activeSearch.trim()) {
       params.set("search", activeSearch.trim());
     }
+    // Lecture 22: a failed request used to leave the feed stuck on
+    // "Loading posts…" (or crash, when the error body had no `posts`).
     fetch(`/api/posts?${params.toString()}`)
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
       .then((data) => {
-        if (!cancelled) setPosts(data.posts ?? []);
+        if (!cancelled) {
+          setFailed(false);
+          setPosts(data.posts);
+        }
       })
       .catch(() => {
-        if (!cancelled) setPosts([]);
+        if (!cancelled) setFailed(true);
       });
     return () => {
       cancelled = true;
@@ -30,8 +39,10 @@ export function Feed() {
 
   useEffect(() => {
     fetch("/api/stats")
-      .then((res) => res.json())
-      .then((data) => setStats(data))
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) setStats(data);
+      })
       .catch(() => {});
   }, []);
 
@@ -94,13 +105,20 @@ export function Feed() {
 
       {activeSearch && (
         <p className="text-sm text-gray-600">
-          Showing results for <span className="font-semibold text-gray-900">&ldquo;{activeSearch}&rdquo;</span>
+          Showing results for{" "}
+          <span className="font-semibold text-gray-900">&ldquo;{activeSearch}&rdquo;</span>
         </p>
       )}
 
-      {posts === null ? (
-        <p className="text-gray-500">Loading posts…</p>
-      ) : posts.length === 0 ? (
+      {failed && (
+        <p role="alert" className="text-red-600">
+          Could not load posts. Please try again later.
+        </p>
+      )}
+
+      {!failed && posts === null && <p className="text-gray-500">Loading posts…</p>}
+
+      {!failed && posts !== null && posts.length === 0 && (
         <div className="text-center py-12">
           <p className="text-gray-500">
             {activeSearch ? "No matching posts found." : "No posts yet."}
@@ -111,7 +129,9 @@ export function Feed() {
             </Link>
           )}
         </div>
-      ) : (
+      )}
+
+      {!failed && posts !== null && posts.length > 0 && (
         <ul className="space-y-6 list-none p-0 m-0">
           {posts.map((post) => (
             <PostCard key={post.id} post={post} onTagClick={handleTagClick} />
