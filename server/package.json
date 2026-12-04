@@ -23,4 +23,7 @@
   "devDependencies": {
     "supertest": "^7.3.1"
   }
+  "engines": {
+  "node": ">=22.0.0"
+  }
 }
