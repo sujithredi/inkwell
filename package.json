@@ -1,0 +1,17 @@
+{
+  "name": "inkwell",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "npm run build:frontend && node server/src/index.js",
+    "build:frontend": "npm run build --workspace=client",
+    "build": "npm run build --workspace=client",
+    "start": "node server/src/index.js",
+    "lint": "npm run lint --workspace=client"
+  }
+}

@@ -1,7 +1,7 @@
 // server/src/services/auth.service.js
 //
 // Implements processing narratives exactly, in order.
-import bcrypt from "bcrypt";
+import bcrypt from "bcryptjs";
 import { UserRepository } from "../repositories/user.repository.js";
 import { assertNonEmpty, ValidationError } from "../utils/validation.js";
 import { TokenService } from "./token.service.js";
