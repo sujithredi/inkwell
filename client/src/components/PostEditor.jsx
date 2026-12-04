@@ -6,7 +6,7 @@
 // rule "reduce memory load"; Section 4.6, "recognition not recall").
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getToken } from "../lib/auth";
+import { getToken, getUser } from "../lib/auth";
 const STATES = { IDLE: "idle", EDITING: "editing", PUBLISHING: "publishing" };
 export function PostEditor() {
   const [status, setStatus] = useState(STATES.IDLE);
@@ -32,7 +32,12 @@ export function PostEditor() {
       const response = await fetch("/api/posts", {
         method: "POST",
         headers,
-        body: JSON.stringify({ title, body, tagNames }),
+        body: JSON.stringify({
+          title,
+          body,
+          tagNames,
+          authorId: getUser()?.id,
+        }),
       });
       if (!response.ok) {
         const { error } = await response.json();
@@ -48,13 +53,15 @@ export function PostEditor() {
   }
 
   return (
-    <form
-      className="space-y-4 text-left"
-      onSubmit={(e) => {
-        e.preventDefault();
-        handlePublish();
-      }}
-    >
+    <div className="text-left">
+      <h1 className="text-2xl font-bold text-gray-900 mb-6">Write a new post</h1>
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          handlePublish();
+        }}
+      >
       <div>
         <label htmlFor="post-title" className="block text-sm font-medium text-gray-700">
           Title
@@ -112,6 +119,7 @@ export function PostEditor() {
       >
         {status === STATES.PUBLISHING ? "Publishing…" : "Publish"}
       </button>
-    </form>
+      </form>
+    </div>
   );
 }

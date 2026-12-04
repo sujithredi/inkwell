@@ -5,8 +5,10 @@
 // PostEditor (Section 6.3).
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { saveToken } from "../lib/auth";
-const STATES = { IDLE: "idle", SUBMITTING: "submitting" };
+import { saveToken, saveUser } from "../lib/auth";
+
+const STATES = { IDLE: "idle", EDITING: "editing", SUBMITTING: "submitting" };
+
 export function LoginForm() {
   const [mode, setMode] = useState("login");
   const [status, setStatus] = useState(STATES.IDLE);
@@ -32,50 +34,24 @@ export function LoginForm() {
       if (!response.ok) {
         const { error } = await response.json();
         setErrorMessage(error?.message || "Authentication failed.");
-        setStatus(STATES.IDLE);
+        setStatus(STATES.EDITING);
         return;
       }
-      const { accessToken } = await response.json();
+      const { accessToken, user } = await response.json();
       saveToken(accessToken);
+      saveUser(user);
       navigate("/");
     } catch {
       setErrorMessage("Something went wrong. Please try again.");
-      setStatus(STATES.IDLE);
+      setStatus(STATES.EDITING);
     }
   }
 
   return (
     <div className="space-y-4 text-left">
-      <div className="flex gap-2 border-b border-gray-200 pb-2">
-        <button
-          type="button"
-          onClick={() => {
-            setMode("login");
-            setErrorMessage(null);
-          }}
-          className={`px-3 py-1.5 text-sm font-medium rounded cursor-pointer ${
-            mode === "login"
-              ? "bg-indigo-600 text-white"
-              : "text-gray-600 hover:bg-gray-100"
-          }`}
-        >
-          Log In
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setMode("register");
-            setErrorMessage(null);
-          }}
-          className={`px-3 py-1.5 text-sm font-medium rounded cursor-pointer ${
-            mode === "register"
-              ? "bg-indigo-600 text-white"
-              : "text-gray-600 hover:bg-gray-100"
-          }`}
-        >
-          Register
-        </button>
-      </div>
+      <h1 className="text-2xl font-bold text-gray-900 mb-6">
+        {mode === "register" ? "Create Account" : "Log In"}
+      </h1>
       <form className="space-y-4" onSubmit={handleSubmit}>
         <div>
           <label htmlFor="login-email" className="block text-sm font-medium text-gray-700">
@@ -85,7 +61,10 @@ export function LoginForm() {
             id="login-email"
             type="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setStatus(STATES.EDITING);
+            }}
             className="mt-1 block w-full rounded border border-gray-300 px-3 py-2 text-gray-900 bg-white shadow-sm"
             aria-describedby={errorMessage ? "login-error" : undefined}
           />
@@ -99,7 +78,10 @@ export function LoginForm() {
               id="register-name"
               type="text"
               value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
+              onChange={(e) => {
+                setDisplayName(e.target.value);
+                setStatus(STATES.EDITING);
+              }}
               className="mt-1 block w-full rounded border border-gray-300 px-3 py-2 text-gray-900 bg-white shadow-sm"
             />
           </div>
@@ -112,7 +94,10 @@ export function LoginForm() {
             id="login-password"
             type="password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setStatus(STATES.EDITING);
+            }}
             className="mt-1 block w-full rounded border border-gray-300 px-3 py-2 text-gray-900 bg-white shadow-sm"
           />
         </div>
@@ -124,7 +109,7 @@ export function LoginForm() {
         <button
           type="submit"
           disabled={status === STATES.SUBMITTING}
-          className="rounded bg-indigo-600 px-4 py-2 text-white disabled:opacity-50 cursor-pointer"
+          className="w-full md:w-auto min-h-[44px] rounded bg-indigo-600 px-4 py-2 text-white disabled:opacity-50 cursor-pointer"
         >
           {status === STATES.SUBMITTING
             ? mode === "register"
@@ -135,6 +120,37 @@ export function LoginForm() {
               : "Log In"}
         </button>
       </form>
+      <p className="text-sm text-gray-600 pt-2">
+        {mode === "login" ? (
+          <>
+            Need an account?{" "}
+            <button
+              type="button"
+              onClick={() => {
+                setMode("register");
+                setErrorMessage(null);
+              }}
+              className="text-indigo-600 underline font-medium cursor-pointer bg-transparent border-0 p-0"
+            >
+              Register instead
+            </button>
+          </>
+        ) : (
+          <>
+            Already have an account?{" "}
+            <button
+              type="button"
+              onClick={() => {
+                setMode("login");
+                setErrorMessage(null);
+              }}
+              className="text-indigo-600 underline font-medium cursor-pointer bg-transparent border-0 p-0"
+            >
+              Sign in instead
+            </button>
+          </>
+        )}
+      </p>
     </div>
   );
 }

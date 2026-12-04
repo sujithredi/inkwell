@@ -52,6 +52,7 @@ export function Feed() {
 
   return (
     <div className="space-y-6 text-left">
+      <h1 className="text-2xl font-bold text-gray-900 mb-6">Feed</h1>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <form onSubmit={handleSearchSubmit} className="flex flex-1 gap-2">
           <label htmlFor="feed-search" className="sr-only">
