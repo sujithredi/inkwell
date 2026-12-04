@@ -8,16 +8,19 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { NavBar } from "./components/NavBar";
 import { Feed } from "./components/Feed";
 import { PostEditor } from "./components/PostEditor";
+import { LoginForm } from "./components/LoginForm";
+
 export default function App() {
-return (
-<BrowserRouter>
-<NavBar />
-<main className="w-full px-4 py-6 md:max-w-2xl md:mx-auto md:px-6 md:py-8">
-<Routes>
-<Route path="/" element={<Feed />} />
-<Route path="/write" element={<PostEditor />} />
-</Routes>
-</main>
-</BrowserRouter>
-);
+  return (
+    <BrowserRouter>
+      <NavBar />
+      <main className="w-full px-4 py-6 md:max-w-3xl md:mx-auto md:px-6 md:py-8">
+        <Routes>
+          <Route path="/" element={<Feed />} />
+          <Route path="/write" element={<PostEditor />} />
+          <Route path="/login" element={<LoginForm />} />
+        </Routes>
+      </main>
+    </BrowserRouter>
+  );
 }

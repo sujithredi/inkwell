@@ -7,13 +7,11 @@
 | US-05 | As a reader, I want to comment on a post... | Medium | 3 | Backlog |
 | US-06 | As a reader, I want to follow an author... | Medium| 3 | Backlog |
 | US-07 | As an author, I want basic analytics... | Low | 5 | Backlog |
-| US-08 | As an author, I want to edit my post... | Medium | 3 | Backlog |
-| US-09 | As a reader, I want to report a post... | Low | 5 | Backlog |
+| US-08 | As an author, I want to tag my post with one or more topics, so that readers can discover it by subject. | Medium | 3 | Implemented (Lecture 9) | Many-to-many Tag/PostTag model |
+| US-09 | As a reader, I want to search posts by keyword or tag, so that I can find content relevant to me. | Medium | 5 | Implemented (Lecture 9) | Strategy pattern (`SubstringSearchStrategy`) |
+| US-10 | As an author, I want to edit my post... | Medium | 3 | Backlog | Previously drafted as US-08 |
+| US-11 | As a reader, I want to report a post... | Low | 5 | Backlog | Previously drafted as US-09 |
 
-# As an author, I want to edit my post in case I want to add something or if I made a typing error.
-# Medium because it is likely authors would want to edit posts, but it is not mandatory to a blogging platform
-# 3 because it is comparitively easy to allow users to access their data and edit it.
-
-# As a reader, I want to report a post if it violates community guidelines.
-# Low because users don't report posts as often
-# 5 because we need a team to create security guidelines and to check every post that is reported.
+# Workshop 9 (Lecture 9) Additions
+- US-08: As an author, I want to tag my post with one or more topics, so that readers can discover it by subject.
+- US-09: As a reader, I want to search posts by keyword or tag, so that I can find content relevant to me.

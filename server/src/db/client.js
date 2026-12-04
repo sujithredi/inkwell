@@ -9,6 +9,8 @@ import { randomUUID } from "node:crypto";
 function createInMemoryPrismaMock() {
   const users = [];
   const posts = [];
+  const tags = [];
+  const postTags = [];
 
   const noOp = {
     findMany: async () => [],
@@ -18,6 +20,95 @@ function createInMemoryPrismaMock() {
     update: async (d) => d?.data ?? {},
     delete: async () => ({}),
   };
+
+  function upsertTagByName(rawName) {
+    const name = String(rawName).trim().toLowerCase();
+    let existing = tags.find((t) => t.name === name);
+    if (!existing) {
+      existing = { id: randomUUID(), name };
+      tags.push(existing);
+    }
+    return existing;
+  }
+
+  function hydratePost(post, include) {
+    const copy = { ...post };
+    if (include?.author) {
+      const author = users.find((u) => u.id === post.authorId) ?? null;
+      if (author && include.author.select) {
+        copy.author = Object.fromEntries(
+          Object.entries(include.author.select)
+            .filter(([, enabled]) => enabled)
+            .map(([k]) => [k, author[k]]),
+        );
+      } else {
+        copy.author = author;
+      }
+    }
+    if (include?.tags) {
+      const links = postTags.filter((pt) => pt.postId === post.id);
+      copy.tags = links.map((pt) => ({
+        postId: pt.postId,
+        tagId: pt.tagId,
+        ...(include.tags?.include?.tag
+          ? { tag: tags.find((t) => t.id === pt.tagId) ?? null }
+          : {}),
+      }));
+    }
+    return copy;
+  }
+
+  function matchesPostCondition(post, cond) {
+    if (!cond) return true;
+    for (const [key, value] of Object.entries(cond)) {
+      if (key === "OR" && Array.isArray(value)) {
+        if (!value.some((branch) => matchesPostCondition(post, branch))) {
+          return false;
+        }
+        continue;
+      }
+      if (key === "AND" && Array.isArray(value)) {
+        if (!value.every((branch) => matchesPostCondition(post, branch))) {
+          return false;
+        }
+        continue;
+      }
+      if (key === "tags" && value?.some) {
+        const linkedTags = postTags
+          .filter((pt) => pt.postId === post.id)
+          .map((pt) => tags.find((t) => t.id === pt.tagId))
+          .filter(Boolean);
+        const nameFilter = value.some.tag?.name;
+        if (typeof nameFilter === "object" && nameFilter?.contains !== undefined) {
+          const needle = String(nameFilter.contains);
+          const ci = nameFilter.mode === "insensitive";
+          const matched = linkedTags.some((t) =>
+            ci
+              ? t.name.toLowerCase().includes(needle.toLowerCase())
+              : t.name.includes(needle),
+          );
+          if (!matched) return false;
+        } else if (typeof nameFilter === "string") {
+          if (!linkedTags.some((t) => t.name === nameFilter)) return false;
+        }
+        continue;
+      }
+      if (value && typeof value === "object" && "contains" in value) {
+        const haystack = String(post[key] ?? "");
+        const needle = String(value.contains ?? "");
+        const matched =
+          value.mode === "insensitive"
+            ? haystack.toLowerCase().includes(needle.toLowerCase())
+            : haystack.includes(needle);
+        if (!matched) return false;
+        continue;
+      }
+      if (post[key] !== value) {
+        return false;
+      }
+    }
+    return true;
+  }
 
   const models = {
     user: {
@@ -53,25 +144,45 @@ function createInMemoryPrismaMock() {
         return user;
       },
     },
-    post: {
+    tag: {
+      async findMany() {
+        return [...tags];
+      },
       async findUnique({ where } = {}) {
         if (!where) return null;
-        return posts.find((p) => p.id === where.id) ?? null;
-      },
-      async findFirst({ where } = {}) {
-        if (!where) return posts[0] ?? null;
         return (
-          posts.find((p) =>
-            Object.entries(where).every(([k, v]) => p[k] === v),
+          tags.find(
+            (t) =>
+              (where.name !== undefined && t.name === where.name) ||
+              (where.id !== undefined && t.id === where.id),
           ) ?? null
         );
       },
-      async findMany({ where, orderBy, skip = 0, take } = {}) {
+      async upsert({ where, create }) {
+        return upsertTagByName(where?.name ?? create?.name);
+      },
+    },
+    postTag: {
+      async findMany() {
+        return [...postTags];
+      },
+    },
+    post: {
+      async findUnique({ where, include } = {}) {
+        if (!where) return null;
+        const found = posts.find((p) => p.id === where.id);
+        return found ? hydratePost(found, include) : null;
+      },
+      async findFirst({ where, include } = {}) {
+        const found = where
+          ? posts.find((p) => matchesPostCondition(p, where))
+          : posts[0];
+        return found ? hydratePost(found, include) : null;
+      },
+      async findMany({ where, orderBy, skip = 0, take, include } = {}) {
         let result = [...posts];
         if (where) {
-          result = result.filter((p) =>
-            Object.entries(where).every(([k, v]) => p[k] === v),
-          );
+          result = result.filter((p) => matchesPostCondition(p, where));
         }
         if (orderBy) {
           const [field, dir] = Object.entries(orderBy)[0] ?? [];
@@ -79,22 +190,42 @@ function createInMemoryPrismaMock() {
             result.sort((a, b) => {
               const av = a[field] instanceof Date ? a[field].getTime() : a[field] ?? 0;
               const bv = b[field] instanceof Date ? b[field].getTime() : b[field] ?? 0;
-              return dir === "desc" ? (bv > av ? 1 : bv < av ? -1 : 0) : (av > bv ? 1 : av < bv ? -1 : 0);
+              return dir === "desc"
+                ? bv > av ? 1 : bv < av ? -1 : 0
+                : av > bv ? 1 : av < bv ? -1 : 0;
             });
           }
         }
-        return take !== undefined ? result.slice(skip, skip + take) : result.slice(skip);
+        const sliced =
+          take !== undefined ? result.slice(skip, skip + take) : result.slice(skip);
+        return sliced.map((p) => hydratePost(p, include));
       },
-      async create({ data }) {
+      async create({ data, include }) {
+        const { tags: nestedTags, ...scalarData } = data;
         const post = {
           id: randomUUID(),
           status: "DRAFT",
           publishedAt: null,
           createdAt: new Date(),
-          ...data,
+          ...scalarData,
         };
         posts.push(post);
-        return post;
+
+        if (nestedTags?.create && Array.isArray(nestedTags.create)) {
+          for (const entry of nestedTags.create) {
+            const tagName =
+              entry?.tag?.connectOrCreate?.where?.name ??
+              entry?.tag?.connectOrCreate?.create?.name;
+            if (tagName) {
+              const tag = upsertTagByName(tagName);
+              if (!postTags.some((pt) => pt.postId === post.id && pt.tagId === tag.id)) {
+                postTags.push({ postId: post.id, tagId: tag.id });
+              }
+            }
+          }
+        }
+
+        return hydratePost(post, include);
       },
     },
   };
